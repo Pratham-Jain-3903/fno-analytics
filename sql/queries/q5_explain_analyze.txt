@@ -1,0 +1,97 @@
+-- EXPLAIN ANALYZE output for q5_max_volume_last30d.sql
+-- Generated against fno_analytics (PostgreSQL 18, ~2.5M rows)
+
+Sort  (cost=379832.07..381861.14 rows=811628 width=78) (actual time=903.933..913.315 rows=10.00 loops=1)
+  Sort Key: ranked.rnk
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=4140 read=34078, temp read=1401 written=4399
+  ->  Subquery Scan on ranked  (cost=121339.18..228040.92 rows=811628 width=78) (actual time=903.896..913.289 rows=10.00 loops=1)
+        Buffers: shared hit=4140 read=34078, temp read=1401 written=4399
+        ->  WindowAgg  (cost=121339.18..228040.92 rows=811628 width=78) (actual time=903.895..913.286 rows=10.00 loops=1)
+              Window: w1 AS (ORDER BY t.contracts ROWS UNBOUNDED PRECEDING)
+              Run Condition: (rank() OVER w1 <= 10)
+              Storage: Memory  Maximum Storage: 17kB
+              Buffers: shared hit=4140 read=34078, temp read=1401 written=4399
+              ->  Gather Merge  (cost=121339.05..215866.50 rows=811628 width=70) (actual time=903.841..913.222 rows=11.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=4140 read=34078, temp read=1401 written=4399
+                    ->  Sort  (cost=120339.02..121184.47 rows=338178 width=70) (actual time=880.545..880.634 rows=603.00 loops=3)
+                          Sort Key: t.contracts DESC
+                          Sort Method: external merge  Disk: 11624kB
+                          Buffers: shared hit=4140 read=34078, temp read=1401 written=4399
+                          Worker 0:  Sort Method: external merge  Disk: 11496kB
+                          Worker 1:  Sort Method: external merge  Disk: 11976kB
+                          ->  Hash Join  (cost=2433.46..75407.73 rows=338178 width=70) (actual time=64.615..780.321 rows=249793.00 loops=3)
+                                Hash Cond: (t.exchange_id = ex.exchange_id)
+                                Buffers: shared hit=4126 read=34078
+                                ->  Hash Join  (cost=2413.78..74491.59 rows=338178 width=36) (actual time=40.604..716.127 rows=249793.00 loops=3)
+                                      Hash Cond: (c.expiry_id = e.expiry_id)
+                                      Buffers: shared hit=4124 read=34077
+                                      ->  Hash Join  (cost=2352.93..73541.36 rows=338178 width=36) (actual time=40.483..675.895 rows=249793.00 loops=3)
+                                            Hash Cond: (c.symbol_id = s.symbol_id)
+                                            Buffers: shared hit=4122 read=34076
+                                            ->  Hash Join  (cost=2347.24..72625.01 rows=338178 width=32) (actual time=40.419..635.570 rows=249793.00 loops=3)
+                                                  Hash Cond: (t.contract_id = c.contract_id)
+                                                  Buffers: shared hit=4116 read=34076
+                                                  ->  Nested Loop  (cost=0.78..69390.79 rows=338178 width=20) (actual time=6.977..506.614 rows=249793.00 loops=3)
+                                                        Join Filter: (t.trade_date >= (((InitPlan 1).col1) - '30 days'::interval))
+                                                        Rows Removed by Join Filter: 594610
+                                                        Buffers: shared hit=2932 read=33484
+                                                        ->  Parallel Append  (cost=0.00..51635.61 rows=1014536 width=20) (actual time=0.301..238.035 rows=844403.33 loops=3)
+                                                              Buffers: shared hit=2916 read=33480
+                                                              ->  Parallel Seq Scan on trade_nse t_1  (cost=0.00..46537.52 rows=1014152 width=20) (actual time=0.298..183.587 rows=844403.33 loops=3)
+                                                                    Buffers: shared hit=2916 read=33480
+                                                              ->  Parallel Seq Scan on trade_bse t_2  (cost=0.00..12.71 rows=271 width=20) (actual time=0.001..0.001 rows=0.00 loops=1)
+                                                              ->  Parallel Seq Scan on trade_mcx t_3  (cost=0.00..12.71 rows=271 width=20) (actual time=0.001..0.001 rows=0.00 loops=1)
+                                                        ->  Materialize  (cost=0.78..0.80 rows=1 width=4) (actual time=0.000..0.000 rows=1.00 loops=2533210)
+                                                              Storage: Memory  Maximum Storage: 17kB
+                                                              Buffers: shared hit=16 read=4
+                                                              ->  Result  (cost=0.78..0.79 rows=1 width=4) (actual time=0.076..0.079 rows=1.00 loops=3)
+                                                                    Buffers: shared hit=16 read=4
+                                                                    InitPlan 1
+                                                                      ->  Limit  (cost=0.75..0.78 rows=1 width=4) (actual time=0.071..0.074 rows=1.00 loops=3)
+                                                                            Buffers: shared hit=16 read=4
+                                                                            ->  Merge Append  (cost=0.75..84045.09 rows=2434885 width=4) (actual time=0.067..0.070 rows=1.00 loops=3)
+                                                                                  Sort Key: trade.trade_date DESC
+                                                                                  Buffers: shared hit=16 read=4
+                                                                                  ->  Index Only Scan Backward using trade_nse_trade_date_idx on trade_nse trade_1  (cost=0.43..52472.54 rows=2433965 width=4) (actual time=0.054..0.055 rows=1.00 loops=3)
+                                                                                        Heap Fetches: 0
+                                                                                        Index Searches: 3
+                                                                                        Buffers: shared hit=10 read=4
+                                                                                  ->  Index Only Scan Backward using trade_bse_trade_date_exchange_id_idx on trade_bse trade_2  (cost=0.15..51.05 rows=460 width=4) (actual time=0.007..0.007 rows=0.00 loops=3)
+                                                                                        Heap Fetches: 0
+                                                                                        Index Searches: 3
+                                                                                        Buffers: shared hit=3
+                                                                                  ->  Index Only Scan Backward using trade_mcx_trade_date_exchange_id_idx on trade_mcx trade_3  (cost=0.15..51.05 rows=460 width=4) (actual time=0.005..0.005 rows=0.00 loops=3)
+                                                                                        Heap Fetches: 0
+                                                                                        Index Searches: 3
+                                                                                        Buffers: shared hit=3
+                                                  ->  Hash  (cost=1371.76..1371.76 rows=77976 width=20) (actual time=32.499..32.500 rows=77976.00 loops=3)
+                                                        Buckets: 131072  Batches: 1  Memory Usage: 5055kB
+                                                        Buffers: shared hit=1184 read=592
+                                                        ->  Seq Scan on contract c  (cost=0.00..1371.76 rows=77976 width=20) (actual time=0.085..10.176 rows=77976.00 loops=3)
+                                                              Buffers: shared hit=1184 read=592
+                                            ->  Hash  (cost=3.64..3.64 rows=164 width=12) (actual time=0.052..0.053 rows=164.00 loops=3)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=6
+                                                  ->  Seq Scan on symbol s  (cost=0.00..3.64 rows=164 width=12) (actual time=0.015..0.028 rows=164.00 loops=3)
+                                                        Buffers: shared hit=6
+                                      ->  Hash  (cost=32.60..32.60 rows=2260 width=8) (actual time=0.110..0.111 rows=37.00 loops=3)
+                                            Buckets: 4096  Batches: 1  Memory Usage: 34kB
+                                            Buffers: shared hit=2 read=1
+                                            ->  Seq Scan on expiry e  (cost=0.00..32.60 rows=2260 width=8) (actual time=0.098..0.101 rows=37.00 loops=3)
+                                                  Buffers: shared hit=2 read=1
+                                ->  Hash  (cost=14.30..14.30 rows=430 width=42) (actual time=23.993..23.993 rows=3.00 loops=3)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                      Buffers: shared hit=2 read=1
+                                      ->  Seq Scan on exchange ex  (cost=0.00..14.30 rows=430 width=42) (actual time=23.962..23.966 rows=3.00 loops=3)
+                                            Buffers: shared hit=2 read=1
+Planning:
+  Buffers: shared hit=1201 read=84
+Planning Time: 19.176 ms
+JIT:
+  Functions: 139
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 7.458 ms (Deform 2.906 ms), Inlining 0.000 ms, Optimization 4.733 ms, Emission 67.209 ms, Total 79.400 ms
+Execution Time: 1017.679 ms
