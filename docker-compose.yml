@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  db:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: fno_pg
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=fno_analytics
+    ports:
+      - "5432:5432"
+    volumes:
+      # Named volume (managed by Docker): avoids NTFS/WSL2 chmod permission errors.
+      # Data persists across restarts; remove with: docker compose down -v
+      - pgdata:/var/lib/postgresql
+      # Mount local DDL dir to ensure the init scripts are available
+      - ./sql/ddl:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:

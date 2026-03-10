@@ -1,0 +1,13 @@
+pgdata
+venv
+__pycache__
+.pytest_cache
+*.pyc
+*.pyo
+*.pyd
+*.swp
+node_modules
+*.log
+*.sqlite3
+/.git
+/.gitignore
